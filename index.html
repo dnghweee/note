@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="수업 노트" id="appTitle">
+<title>수업 노트</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* 구글 앱스 스크립트 웹 앱 주소. 다시 배포해도 '배포 관리 > 새 버전'으로 하면 이 주소는 그대로예요. */
+var APP = "https://script.google.com/macros/s/AKfycbyBevMxMd06Guel4SrSvhVvdO5YnUNQAOkAUAG_o3LkcaQEhql4gEpBRyKKGwBYegP2xw/exec";
+var Q = (function () {
+  var q = location.search, ok = /[?&](s|admin)=/.test(q);
+  try {
+    if (ok) localStorage.setItem("note_q", q);
+    else q = localStorage.getItem("note_q") || "";
+  } catch (e) {}
+  return /[?&](s|admin)=/.test(q) ? q : "";
+})();
+var ADMIN = /[?&]admin=/.test(Q);
+(function () {
+  var name = ADMIN ? "수업 관리" : "수업 노트";
+  document.title = name;
+  document.getElementById("appTitle").setAttribute("content", name);
+  var l = document.createElement("link");
+  l.rel = "manifest";
+  l.href = ADMIN ? "manifest-admin.webmanifest" : "manifest.webmanifest";
+  document.head.appendChild(l);
+})();
+</script>
+<style>
+@import url("https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css");
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#fff;color:#111827;font-family:"Wanted Sans Variable","Wanted Sans",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#fff;transition:opacity .35s}
+#splash img{width:76px;height:76px;border-radius:18px;box-shadow:0 6px 20px rgba(30,60,140,.14);animation:breathe 1.6s ease-in-out infinite}
+#splash p{font-size:14px;color:#6b7280;letter-spacing:-.01em}
+#splash a{font-size:13px;color:#2f66ff;text-decoration:none;display:none}
+#splash.slow a{display:inline-block}
+#splash.gone{opacity:0;pointer-events:none}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
+#none{display:none;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:32px;text-align:center}
+#none img{width:64px;height:64px;border-radius:15px}
+#none p{font-size:15px;color:#4b5563;line-height:1.6}
+/* 홈 화면 추가 안내 */
+#hint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,24px);width:min(420px,calc(100% - 24px));background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #e5e8ef;border-radius:18px;box-shadow:0 12px 36px rgba(17,24,39,.14);padding:14px 14px 14px 16px;display:none;gap:12px;align-items:center;opacity:0;transition:opacity .3s,transform .3s;z-index:5}
+#hint.on{opacity:1;transform:translate(-50%,0)}
+#hint img{width:44px;height:44px;border-radius:11px;flex:none}
+#hint .tx{flex:1;min-width:0}
+#hint b{display:block;font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+#hint span{display:block;font-size:12.5px;color:#6b7280;margin-top:3px;line-height:1.45}
+#hint .bt{display:flex;flex-direction:column;gap:6px;flex:none}
+#hint button{font:inherit;border:0;border-radius:10px;cursor:pointer}
+#hint .add{background:#2f66ff;color:#fff;font-size:13px;font-weight:600;padding:8px 12px}
+#hint .x{background:transparent;color:#9ca3af;font-size:12px;padding:2px 4px}
+</style>
+</head>
+<body>
+<div id="splash"><img src="apple-touch-icon.png" alt=""><p>불러오는 중…</p><a id="direct" href="#">오래 걸리면 여기를 눌러 주세요</a></div>
+<div id="none"><img src="apple-touch-icon.png" alt=""><p>선생님께 받은 링크로 들어와 주세요.</p></div>
+<div id="hint" role="dialog" aria-label="홈 화면에 추가">
+  <img src="apple-touch-icon.png" alt="">
+  <div class="tx"><b>홈 화면에 추가해 두세요</b><span id="hintText"></span></div>
+  <div class="bt"><button class="add" id="hintAdd" hidden>추가</button><button class="x" id="hintX">닫기</button></div>
+</div>
+<script>
+(function () {
+  var splash = document.getElementById("splash");
+  if (!Q) { splash.style.display = "none"; document.getElementById("none").style.display = "flex"; return; }
+
+  var src = APP + Q;
+  document.getElementById("direct").href = src;
+  var f = document.createElement("iframe");
+  f.id = "app";
+  f.title = document.title;
+  f.allow = "clipboard-write; clipboard-read; fullscreen";
+  f.src = src;
+  f.addEventListener("load", function () { splash.classList.add("gone"); setTimeout(showHint, 1800); });
+  document.body.insertBefore(f, splash);
+  setTimeout(function () { splash.classList.add("slow"); }, 9000);
+
+  /* 홈 화면 추가 안내: 휴대폰에서 브라우저로 열었을 때 한 번만 */
+  var ua = navigator.userAgent;
+  var standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var samsung = /SamsungBrowser/.test(ua);
+  var crios = /CriOS/.test(ua);
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  function seen() { try { return localStorage.getItem("note_hint") === "1"; } catch (e) { return false; } }
+  function remember() { try { localStorage.setItem("note_hint", "1"); } catch (e) {} }
+  var hint = document.getElementById("hint"), txt = document.getElementById("hintText"), add = document.getElementById("hintAdd");
+  function close() { hint.classList.remove("on"); remember(); setTimeout(function () { hint.style.display = "none"; }, 300); }
+  function showHint() {
+    if (standalone || seen() || !(ios || android)) return;
+    if (ios) txt.textContent = crios ? "주소창 오른쪽 공유 버튼 → '홈 화면에 추가'" : "아래 공유 버튼(또는 ··· → 공유) → '홈 화면에 추가'";
+    else if (deferred) { txt.textContent = "앱처럼 바로 열 수 있어요."; add.hidden = false; }
+    else if (samsung) txt.textContent = "아래 메뉴(≡) → '현재 페이지 추가' → '홈 화면'";
+    else txt.textContent = "오른쪽 위 메뉴(⋮) → '홈 화면에 추가'";
+    hint.style.display = "flex";
+    requestAnimationFrame(function () { requestAnimationFrame(function () { hint.classList.add("on"); }); });
+  }
+  add.addEventListener("click", function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; close(); });
+  });
+  document.getElementById("hintX").addEventListener("click", close);
+  window.addEventListener("appinstalled", close);
+})();
+</script>
+</body>
+</html>
