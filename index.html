@@ -59,6 +59,7 @@ html,body{height:100%;background:#fff;color:#111827;font-family:"Wanted Sans Var
 #hint .bt{display:flex;flex-direction:column;gap:6px;flex:none}
 #hint button{font:inherit;border:0;border-radius:10px;cursor:pointer}
 #hint .add{background:#2f66ff;color:#fff;font-size:13px;font-weight:600;padding:8px 12px}
+#hint .ghost{background:#eef2ff;color:#2f66ff}
 #hint .x{background:transparent;color:#9ca3af;font-size:12px;padding:2px 4px}
 </style>
 </head>
@@ -67,8 +68,8 @@ html,body{height:100%;background:#fff;color:#111827;font-family:"Wanted Sans Var
 <div id="none"><img src="apple-touch-icon.png" alt=""><p>선생님께 받은 링크로 들어와 주세요.</p></div>
 <div id="hint" role="dialog" aria-label="홈 화면에 추가">
   <img src="apple-touch-icon.png" alt="">
-  <div class="tx"><b>홈 화면에 추가해 두세요</b><span id="hintText"></span></div>
-  <div class="bt"><button class="add" id="hintAdd" hidden>추가</button><button class="x" id="hintX">닫기</button></div>
+  <div class="tx"><b id="hintTitle">홈 화면에 추가해 두세요</b><span id="hintText"></span></div>
+  <div class="bt"><button class="add" id="hintBm" hidden>즐겨찾기</button><button class="add ghost" id="hintAdd" hidden>추가</button><button class="x" id="hintX">닫기</button></div>
 </div>
 <script>
 (function () {
@@ -99,9 +100,18 @@ html,body{height:100%;background:#fff;color:#111827;font-family:"Wanted Sans Var
   function remember() { try { localStorage.setItem("note_hint", "1"); } catch (e) {} }
   var hint = document.getElementById("hint"), txt = document.getElementById("hintText"), add = document.getElementById("hintAdd");
   function close() { hint.classList.remove("on"); remember(); setTimeout(function () { hint.style.display = "none"; }, 300); }
+  var mac = /Mac/.test(navigator.platform) && !ios;
+  var bm = document.getElementById("hintBm"), keys = mac ? "⌘ + D" : "Ctrl + D";
   function showHint() {
-    if (standalone || seen() || !(ios || android)) return;
-    if (ios) txt.textContent = crios ? "주소창 오른쪽 공유 버튼 → '홈 화면에 추가'" : "아래 공유 버튼(또는 ··· → 공유) → '홈 화면에 추가'";
+    if (standalone || seen()) return;
+    if (!(ios || android)) {
+      /* 컴퓨터: 즐겨찾기(북마크) 안내. 브라우저가 버튼으로 바로 추가하는 건 막아 둬서 단축키를 알려 줘요. */
+      document.getElementById("hintTitle").textContent = "즐겨찾기에 추가해 두세요";
+      txt.textContent = keys + " 를 누르면 바로 추가돼요.";
+      bm.hidden = false;
+      if (deferred) { add.textContent = "앱으로 설치"; add.hidden = false; }
+    }
+    else if (ios) txt.textContent = crios ? "주소창 오른쪽 공유 버튼 → '홈 화면에 추가'" : "아래 공유 버튼(또는 ··· → 공유) → '홈 화면에 추가'";
     else if (deferred) { txt.textContent = "앱처럼 바로 열 수 있어요."; add.hidden = false; }
     else if (samsung) txt.textContent = "아래 메뉴(≡) → '현재 페이지 추가' → '홈 화면'";
     else txt.textContent = "오른쪽 위 메뉴(⋮) → '홈 화면에 추가'";
@@ -112,6 +122,14 @@ html,body{height:100%;background:#fff;color:#111827;font-family:"Wanted Sans Var
     if (!deferred) return;
     deferred.prompt();
     deferred.userChoice.then(function () { deferred = null; close(); });
+  });
+  bm.addEventListener("click", function () {
+    txt.innerHTML = "지금 키보드에서 <b style=\"display:inline;color:#2f66ff\">" + keys + "</b> 를 눌러 주세요.";
+    bm.textContent = "다 했어요";
+    bm.onclick = close;
+  });
+  window.addEventListener("beforeinstallprompt", function () {
+    if (hint.classList.contains("on") && !(ios || android)) { add.textContent = "앱으로 설치"; add.hidden = false; }
   });
   document.getElementById("hintX").addEventListener("click", close);
   window.addEventListener("appinstalled", close);
